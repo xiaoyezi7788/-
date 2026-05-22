@@ -1,0 +1,17 @@
+{
+  "name": "medsched-arkui-patient",
+  "version": "1.0.0",
+  "modelVersion": "5.0.0",
+  "ohos": {
+    "org": "huawei",
+    "buildTool": "hvigor",
+    "directoryLevel": "project"
+  },
+  "description": "MedSched ArkUI patient app",
+  "repository": {},
+  "license": "ISC",
+  "dependencies": {
+    "@ohos/hvigor": "file:E:/DevEco Studio/tools/hvigor/hvigor",
+    "@ohos/hvigor-ohos-plugin": "file:E:/DevEco Studio/tools/hvigor/hvigor-ohos-plugin"
+  }
+}

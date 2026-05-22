@@ -1,0 +1,44 @@
+# Build outputs
+target/
+build/
+out/
+dist/
+
+# HarmonyOS / DevEco generated files
+medsched-deveco-run/.hvigor/
+medsched-deveco-run/**/build/
+medsched-deveco-run/**/.preview/
+medsched-deveco-run/node_modules/
+medsched-deveco-run/local.properties
+medsched-deveco-run/oh_modules/
+
+# IDE and local environment
+.idea/
+.vscode/
+*.iml
+*.log
+.env
+*.local
+
+# Generated thesis/document assets
+generated/
+temp_extract_preview/
+tools/
+cp.txt
+*.docx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+docx_unpacked_tmp/
+inspect_current_media/
+verify_fixed_media/
+fix_docx_figure_alignment.py
+make_clean_activity_image.py
+make_full_activity_image.py
+revise_thesis_docx.py
+~$*
+
+# OS files
+Thumbs.db
+.DS_Store

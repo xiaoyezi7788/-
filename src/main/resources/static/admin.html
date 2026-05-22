@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console - MedSched</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/hospital-workbench.css" />
+  <script src="/portal-auth.js"></script>
+</head>
+<body class="portal-page admin-page">
+  <main class="portal-shell">
+    <header class="portal-header">
+      <div class="brand-block">
+        <div class="brand-logo">AD</div>
+        <div>
+          <h1>管理后台</h1>
+          <p>统一维护科室、医生、患者账号，以及门诊统计与调度策略。</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span id="userBadge" class="pill">当前管理员</span>
+        <button id="btnLogout" class="toolbar-button ghost">退出登录</button>
+      </div>
+    </header>
+
+    <section id="notice" class="notice" hidden></section>
+
+    <section class="overview-grid">
+      <article class="overview-card">
+        <h3>基础资源</h3>
+        <p>新增、刷新和删除科室与医生。</p>
+      </article>
+      <article class="overview-card">
+        <h3>患者账号</h3>
+        <p>创建或编辑患者账号，统一维护登录信息。</p>
+      </article>
+      <article class="overview-card">
+        <h3>统计与策略</h3>
+        <p>查看门诊队列统计，并调整排班权重策略。</p>
+      </article>
+    </section>
+
+    <section class="workspace">
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>基础资源维护</h3>
+              <p class="panel-desc">维护科室和医生，删除前会检查关联数据。</p>
+            </div>
+          </div>
+          <div class="two-grid">
+            <div class="single-col">
+              <div>
+                <label for="deptName">科室名称</label>
+                <input id="deptName" placeholder="例如：神经内科" />
+              </div>
+              <div class="row">
+                <button id="btnCreateDept">新增科室</button>
+                <button id="btnListDept" class="ghost">刷新科室</button>
+              </div>
+              <div id="deptList" class="entity-list"></div>
+            </div>
+
+            <div class="single-col">
+              <div>
+                <label for="doctorName">医生姓名</label>
+                <input id="doctorName" placeholder="例如：王医生" />
+              </div>
+              <div>
+                <label for="deptId">所属科室 ID</label>
+                <input id="deptId" value="1" />
+              </div>
+              <div class="row">
+                <input id="doctorUser" placeholder="登录账号" />
+                <input id="doctorPass" placeholder="登录密码" />
+              </div>
+              <div class="row">
+                <button id="btnCreateDoctor" class="alt">新增医生</button>
+                <button id="btnListDoctor" class="ghost">刷新医生</button>
+              </div>
+              <div id="doctorList" class="entity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>患者账号管理</h3>
+              <p class="panel-desc">可新建患者账号，也可回填后编辑已有账号。</p>
+            </div>
+          </div>
+          <div class="two-grid">
+            <div class="single-col">
+              <div>
+                <label for="patientName">患者姓名</label>
+                <input id="patientName" />
+              </div>
+              <div>
+                <label for="patientPhone">手机号</label>
+                <input id="patientPhone" />
+              </div>
+              <div>
+                <label for="patientUsername">登录用户名</label>
+                <input id="patientUsername" />
+              </div>
+              <div>
+                <label for="patientPassword">密码</label>
+                <input id="patientPassword" type="password" placeholder="新建必填，编辑可留空" />
+              </div>
+              <div id="patientMode" class="inline-note">当前模式：新建患者账号</div>
+              <div class="row">
+                <button id="btnSavePatient">保存患者账号</button>
+                <button id="btnResetPatient" class="ghost">清空</button>
+                <button id="btnListPatient" class="ghost">刷新列表</button>
+              </div>
+            </div>
+            <div id="patientList" class="entity-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>单日统计</h3>
+              <p class="panel-desc">查看指定日期的挂号、叫号与完成情况。</p>
+            </div>
+          </div>
+          <div class="single-col">
+            <div>
+              <label for="statsDate">日期</label>
+              <input id="statsDate" type="date" />
+            </div>
+            <button id="btnStats">查询单日统计</button>
+          </div>
+          <div id="statsSummary" class="stats-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>调度策略</h3>
+              <p class="panel-desc">加载、保存并对比当前排队权重策略。</p>
+            </div>
+          </div>
+          <div class="single-col">
+            <div class="row">
+              <div style="flex:1;">
+                <label for="initialWeight">初诊权重</label>
+                <input id="initialWeight" type="number" min="1" max="10" value="2" />
+              </div>
+              <div style="flex:1;">
+                <label for="returnWeight">复诊权重</label>
+                <input id="returnWeight" type="number" min="1" max="10" value="1" />
+              </div>
+            </div>
+            <div class="row">
+              <button id="btnLoadPolicy" class="ghost">加载策略</button>
+              <button id="btnSavePolicy">保存策略</button>
+            </div>
+            <div class="row">
+              <input id="cmpInitial" type="number" min="0" value="12" placeholder="初诊规模" />
+              <input id="cmpReturn" type="number" min="0" value="6" placeholder="复诊规模" />
+              <input id="cmpSteps" type="number" min="1" value="12" placeholder="模拟步数" />
+            </div>
+            <button id="btnCompare" class="alt">执行策略对比</button>
+          </div>
+          <div style="margin-top:12px;">
+            <div id="fixedSeq" class="sequence"></div>
+            <div id="dynamicSeq" class="sequence" style="margin-top:12px;"></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const session = portalAuth.requireRole("ADMIN", "/admin-login.html");
+    if (!session) {
+      document.body.innerHTML = "";
+    } else {
+      const state = {
+        patients: [],
+        editingPatientId: null,
+        noticeTimer: null
+      };
+
+      const els = {
+        userBadge: document.getElementById("userBadge"),
+        notice: document.getElementById("notice"),
+        deptName: document.getElementById("deptName"),
+        deptList: document.getElementById("deptList"),
+        doctorName: document.getElementById("doctorName"),
+        deptId: document.getElementById("deptId"),
+        doctorUser: document.getElementById("doctorUser"),
+        doctorPass: document.getElementById("doctorPass"),
+        doctorList: document.getElementById("doctorList"),
+        patientName: document.getElementById("patientName"),
+        patientPhone: document.getElementById("patientPhone"),
+        patientUsername: document.getElementById("patientUsername"),
+        patientPassword: document.getElementById("patientPassword"),
+        patientMode: document.getElementById("patientMode"),
+        patientList: document.getElementById("patientList"),
+        statsDate: document.getElementById("statsDate"),
+        statsSummary: document.getElementById("statsSummary"),
+        initialWeight: document.getElementById("initialWeight"),
+        returnWeight: document.getElementById("returnWeight"),
+        cmpInitial: document.getElementById("cmpInitial"),
+        cmpReturn: document.getElementById("cmpReturn"),
+        cmpSteps: document.getElementById("cmpSteps"),
+        fixedSeq: document.getElementById("fixedSeq"),
+        dynamicSeq: document.getElementById("dynamicSeq")
+      };
+
+      els.userBadge.textContent = `当前管理员 ${session.displayName || ""}`.trim();
+      els.statsDate.value = new Date().toISOString().slice(0, 10);
+
+      function showNotice(message, tone) {
+        if (state.noticeTimer) {
+          window.clearTimeout(state.noticeTimer);
+        }
+        els.notice.textContent = message;
+        els.notice.className = `notice ${tone}`;
+        els.notice.hidden = false;
+        state.noticeTimer = window.setTimeout(() => {
+          els.notice.hidden = true;
+        }, tone === "error" ? 4200 : 2400);
+      }
+
+      function setOut(title, error) {
+        showNotice(error ? `${title}: ${error}` : title, error ? "error" : "success");
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(portalAuth.apiUrl(path), options);
+        const raw = await response.text();
+        let payload = {};
+        if (raw) {
+          try {
+            payload = JSON.parse(raw);
+          } catch (_) {
+            payload = { raw };
+          }
+        }
+        if (response.status === 401 || response.status === 403) {
+          portalAuth.logout("/admin-login.html", true);
+          throw new Error("登录已失效，请重新登录");
+        }
+        if (!response.ok) {
+          throw new Error(payload.message || payload.detail || payload.raw || "请求失败");
+        }
+        return payload;
+      }
+
+      function renderDepartments(items) {
+        const rows = (items || []).map((item) => `
+          <div class="entity-item">
+            <div><b>#${escapeHtml(item.id)}</b> ${escapeHtml(item.name)}</div>
+            <div class="entity-actions">
+              <button class="ghost" data-delete-dept="${escapeHtml(item.id)}">删除</button>
+            </div>
+          </div>
+        `);
+        els.deptList.innerHTML = rows.join("") || '<div class="entity-item">暂无科室数据</div>';
+      }
+
+      function renderDoctors(items) {
+        const rows = (items || []).map((item) => `
+          <div class="entity-item">
+            <div><b>#${escapeHtml(item.id)}</b> ${escapeHtml(item.name)}</div>
+            <div class="entity-meta">科室: ${escapeHtml(item.departmentName)} (ID ${escapeHtml(item.departmentId)})</div>
+            <div class="entity-actions">
+              <button class="ghost" data-delete-doctor="${escapeHtml(item.id)}">删除</button>
+            </div>
+          </div>
+        `);
+        els.doctorList.innerHTML = rows.join("") || '<div class="entity-item">暂无医生数据</div>';
+      }
+
+      function renderPatients(items) {
+        state.patients = items || [];
+        els.patientList.innerHTML = state.patients.map((item) => `
+          <div class="entity-item">
+            <div><b>#${escapeHtml(item.patientId)}</b> ${escapeHtml(item.name)}</div>
+            <div class="entity-meta">手机号: ${escapeHtml(item.phone)}</div>
+            <div class="entity-meta">用户名: ${escapeHtml(item.username)}</div>
+            <div class="entity-actions">
+              <button class="ghost" data-edit-patient="${escapeHtml(item.patientId)}">编辑</button>
+            </div>
+          </div>
+        `).join("") || '<div class="entity-item">暂无患者账号数据</div>';
+      }
+
+      function renderStats(data) {
+        const cards = [
+          ["待诊", data.waitingCount],
+          ["叫号中", data.calledCount],
+          ["已完成", data.completedCount],
+          ["初诊", data.initialCount],
+          ["复诊", data.returnCount]
+        ];
+        els.statsSummary.innerHTML = cards.map(([label, value]) => `
+          <div class="metric-card">
+            <div class="metric-label">${escapeHtml(label)}</div>
+            <div class="metric-value">${escapeHtml(value)}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderSequence(container, title, items, initialServed, returnServed) {
+        const chips = (items || []).map((item) => {
+          const normalized = String(item || "");
+          const isReturn = normalized.toUpperCase().includes("RETURN");
+          const label = isReturn ? "复诊" : "初诊";
+          return `<span class="sequence-chip${isReturn ? " return" : ""}">${escapeHtml(label)}</span>`;
+        }).join("");
+        container.innerHTML = `
+          <div class="sequence-meta">${escapeHtml(title)}</div>
+          <div class="sequence-track">${chips || '<span class="sequence-note">暂无模拟结果</span>'}</div>
+          <div class="sequence-note">已服务 初诊/复诊: ${escapeHtml(initialServed)} / ${escapeHtml(returnServed)}</div>
+        `;
+      }
+
+      function resetPatientForm() {
+        state.editingPatientId = null;
+        els.patientName.value = "";
+        els.patientPhone.value = "";
+        els.patientUsername.value = "";
+        els.patientPassword.value = "";
+        els.patientMode.textContent = "当前模式：新建患者账号";
+      }
+
+      async function loadDepartments(silent) {
+        const data = await api("/api/admin/departments", {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        renderDepartments(data);
+        if (!silent) {
+          setOut("科室列表已刷新");
+        }
+      }
+
+      async function loadDoctors(silent) {
+        const data = await api("/api/admin/doctors", {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        renderDoctors(data);
+        if (!silent) {
+          setOut("医生列表已刷新");
+        }
+      }
+
+      async function loadPatients(silent) {
+        const data = await api("/api/admin/patients", {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        renderPatients(data);
+        if (!silent) {
+          setOut("患者账号列表已刷新");
+        }
+      }
+
+      async function loadStats(silent) {
+        const data = await api(`/api/admin/stats/queue?date=${encodeURIComponent(els.statsDate.value)}`, {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        renderStats(data);
+        if (!silent) {
+          setOut("单日统计已刷新");
+        }
+      }
+
+      async function loadPolicy(silent) {
+        const data = await api("/api/admin/scheduling-policy", {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        els.initialWeight.value = data.initialWeight;
+        els.returnWeight.value = data.returnWeight;
+        if (!silent) {
+          setOut("调度策略已加载");
+        }
+      }
+
+      async function comparePolicy(silent) {
+        const url = `/api/admin/scheduling-policy/compare?initialCount=${Number(els.cmpInitial.value)}&returnCount=${Number(els.cmpReturn.value)}&steps=${Number(els.cmpSteps.value)}`;
+        const data = await api(url, {
+          headers: portalAuth.authHeaders({}, session)
+        });
+        renderSequence(els.fixedSeq, "固定策略 2:1", data.fixedSequence, data.fixedInitialServed, data.fixedReturnServed);
+        renderSequence(els.dynamicSeq, `当前策略 ${data.initialWeight}:${data.returnWeight}`, data.dynamicSequence, data.dynamicInitialServed, data.dynamicReturnServed);
+        if (!silent) {
+          setOut("策略对比已刷新");
+        }
+      }
+
+      document.getElementById("btnLogout").addEventListener("click", () => {
+        portalAuth.logout("/admin-login.html", false);
+      });
+
+      document.getElementById("btnListDept").addEventListener("click", () => {
+        loadDepartments(false).catch((error) => setOut("刷新科室失败", error.message));
+      });
+
+      document.getElementById("btnListDoctor").addEventListener("click", () => {
+        loadDoctors(false).catch((error) => setOut("刷新医生失败", error.message));
+      });
+
+      document.getElementById("btnListPatient").addEventListener("click", () => {
+        loadPatients(false).catch((error) => setOut("刷新患者账号失败", error.message));
+      });
+
+      document.getElementById("btnStats").addEventListener("click", () => {
+        loadStats(false).catch((error) => setOut("查询统计失败", error.message));
+      });
+
+      document.getElementById("btnLoadPolicy").addEventListener("click", () => {
+        loadPolicy(false).catch((error) => setOut("加载策略失败", error.message));
+      });
+
+      document.getElementById("btnCompare").addEventListener("click", () => {
+        comparePolicy(false).catch((error) => setOut("策略对比失败", error.message));
+      });
+
+      document.getElementById("btnResetPatient").addEventListener("click", resetPatientForm);
+
+      els.deptList.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-delete-dept]");
+        if (!button) {
+          return;
+        }
+        const departmentId = button.dataset.deleteDept;
+        if (!departmentId) {
+          return;
+        }
+        if (!window.confirm(`确定删除科室 #${departmentId} 吗？`)) {
+          return;
+        }
+        try {
+          await api(`/api/admin/departments/${departmentId}`, {
+            method: "DELETE",
+            headers: portalAuth.authHeaders({}, session)
+          });
+          await loadDepartments(true);
+          await loadDoctors(true);
+          setOut("科室已删除");
+        } catch (error) {
+          setOut("删除科室失败", error.message);
+        }
+      });
+
+      els.doctorList.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-delete-doctor]");
+        if (!button) {
+          return;
+        }
+        const doctorId = button.dataset.deleteDoctor;
+        if (!doctorId) {
+          return;
+        }
+        if (!window.confirm(`确定删除医生 #${doctorId} 吗？`)) {
+          return;
+        }
+        try {
+          await api(`/api/admin/doctors/${doctorId}`, {
+            method: "DELETE",
+            headers: portalAuth.authHeaders({}, session)
+          });
+          await loadDoctors(true);
+          setOut("医生已删除");
+        } catch (error) {
+          setOut("删除医生失败", error.message);
+        }
+      });
+
+      document.getElementById("btnCreateDept").addEventListener("click", async () => {
+        try {
+          const name = els.deptName.value.trim();
+          if (!name) {
+            throw new Error("请填写科室名称");
+          }
+          await api("/api/admin/departments", {
+            method: "POST",
+            headers: portalAuth.authHeaders({ "Content-Type": "application/json" }, session),
+            body: JSON.stringify({ name })
+          });
+          els.deptName.value = "";
+          await loadDepartments(true);
+          setOut("新增科室成功");
+        } catch (error) {
+          setOut("新增科室失败", error.message);
+        }
+      });
+
+      document.getElementById("btnCreateDoctor").addEventListener("click", async () => {
+        try {
+          const payload = {
+            name: els.doctorName.value.trim(),
+            departmentId: Number(els.deptId.value),
+            username: els.doctorUser.value.trim(),
+            password: els.doctorPass.value.trim()
+          };
+          if (!payload.name || !payload.departmentId || !payload.username || !payload.password) {
+            throw new Error("请完整填写医生姓名、科室 ID、登录账号和密码");
+          }
+          await api("/api/admin/doctors", {
+            method: "POST",
+            headers: portalAuth.authHeaders({ "Content-Type": "application/json" }, session),
+            body: JSON.stringify(payload)
+          });
+          els.doctorName.value = "";
+          els.doctorUser.value = "";
+          els.doctorPass.value = "";
+          await loadDoctors(true);
+          setOut("新增医生成功");
+        } catch (error) {
+          setOut("新增医生失败", error.message);
+        }
+      });
+
+      document.getElementById("btnSavePolicy").addEventListener("click", async () => {
+        try {
+          await api("/api/admin/scheduling-policy", {
+            method: "PUT",
+            headers: portalAuth.authHeaders({ "Content-Type": "application/json" }, session),
+            body: JSON.stringify({
+              initialWeight: Number(els.initialWeight.value),
+              returnWeight: Number(els.returnWeight.value)
+            })
+          });
+          await comparePolicy(true);
+          setOut("调度策略已更新");
+        } catch (error) {
+          setOut("保存策略失败", error.message);
+        }
+      });
+
+      document.getElementById("btnSavePatient").addEventListener("click", async () => {
+        try {
+          const payload = {
+            name: els.patientName.value.trim(),
+            phone: els.patientPhone.value.trim(),
+            username: els.patientUsername.value.trim(),
+            password: els.patientPassword.value
+          };
+          if (!payload.name || !payload.phone || !payload.username) {
+            throw new Error("请填写姓名、手机号和用户名");
+          }
+          if (!state.editingPatientId && !payload.password.trim()) {
+            throw new Error("新建患者账号时必须填写密码");
+          }
+
+          if (state.editingPatientId) {
+            await api(`/api/admin/patients/${state.editingPatientId}`, {
+              method: "PUT",
+              headers: portalAuth.authHeaders({ "Content-Type": "application/json" }, session),
+              body: JSON.stringify(payload)
+            });
+          } else {
+            await api("/api/admin/patients", {
+              method: "POST",
+              headers: portalAuth.authHeaders({ "Content-Type": "application/json" }, session),
+              body: JSON.stringify(payload)
+            });
+          }
+
+          resetPatientForm();
+          await loadPatients(true);
+          setOut("患者账号已保存");
+        } catch (error) {
+          setOut("保存患者账号失败", error.message);
+        }
+      });
+
+      els.patientList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-edit-patient]");
+        if (!button) {
+          return;
+        }
+        const patient = state.patients.find((item) => String(item.patientId) === button.dataset.editPatient);
+        if (!patient) {
+          return;
+        }
+        state.editingPatientId = patient.patientId;
+        els.patientName.value = patient.name;
+        els.patientPhone.value = patient.phone;
+        els.patientUsername.value = patient.username;
+        els.patientPassword.value = "";
+        els.patientMode.textContent = `当前模式：编辑患者 #${patient.patientId}`;
+      });
+
+      Promise.all([
+        loadDepartments(true),
+        loadDoctors(true),
+        loadPatients(true),
+        loadStats(true),
+        loadPolicy(true),
+        comparePolicy(true)
+      ]).catch((error) => {
+        setOut("后台初始化失败", error.message);
+      });
+    }
+  </script>
+</body>
+</html>

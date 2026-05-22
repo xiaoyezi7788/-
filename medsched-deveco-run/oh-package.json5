@@ -1,0 +1,7 @@
+{
+  "name": "medsched-arkui-patient",
+  "version": "1.0.0",
+  "description": "MedSched ArkUI patient app",
+  "modelVersion": "5.0.0",
+  "dependencies": {}
+}

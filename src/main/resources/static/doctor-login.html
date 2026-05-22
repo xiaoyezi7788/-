@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Login - MedSched</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/hospital-workbench.css" />
+  <script src="/portal-auth.js"></script>
+</head>
+<body class="portal-page doctor-page login-page">
+  <main class="portal-shell login-shell">
+    <section class="hero-card login-layout">
+      <div>
+        <span class="hero-tag">Clinical Portal</span>
+        <h2>医生工作站登录</h2>
+        <p>用于院内医生登录后处理门诊接诊、候诊调度、检查开立和回诊审批等业务。未授权用户不得访问。</p>
+      </div>
+      <aside class="panel login-panel">
+        <div class="panel-head">
+          <div>
+            <h3>医生登录</h3>
+            <p class="panel-desc">仅已授权医生可进入本工作台。</p>
+          </div>
+        </div>
+        <section id="notice" class="notice" hidden></section>
+        <div class="single-col">
+          <div>
+            <label for="username">工号 / 统一账号</label>
+            <input id="username" autocomplete="username" placeholder="请输入医生工号或统一账号" />
+          </div>
+          <div>
+            <label for="password">登录密码</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="请输入登录密码" />
+          </div>
+          <button id="btnLogin">登录并进入医生工作站</button>
+          <a class="hero-link" href="/">返回业务入口</a>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    portalAuth.redirectIfAuthenticated("DOCTOR", "/doctor.html");
+
+    const els = {
+      username: document.getElementById("username"),
+      password: document.getElementById("password"),
+      notice: document.getElementById("notice")
+    };
+
+    function showNotice(message, tone) {
+      els.notice.textContent = message;
+      els.notice.className = `notice ${tone}`;
+      els.notice.hidden = false;
+    }
+
+    async function login() {
+      const res = await fetch(portalAuth.apiUrl("/api/auth/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: els.username.value.trim(),
+          password: els.password.value
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "登录失败");
+      }
+      if (data.role !== "DOCTOR") {
+        throw new Error("该账号不是医生角色");
+      }
+      portalAuth.writeSession(data);
+      window.location.replace(portalAuth.resolveNext("/doctor.html"));
+    }
+
+    async function submit() {
+      try {
+        await login();
+      } catch (err) {
+        showNotice(err.message, "error");
+      }
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", submit);
+    document.getElementById("password").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        submit();
+      }
+    });
+  </script>
+</body>
+</html>

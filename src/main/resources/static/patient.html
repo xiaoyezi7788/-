@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="/portal-auth.js"></script>
+  <title>患者端 · MedSched</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap');
+    :root {
+      --ink: #12263a;
+      --line: #12263a;
+      --bg: #f6f7fb;
+      --panel: #fffef9;
+      --accent: #1982c4;
+      --accent-2: #ff9f1c;
+      --muted: #52606d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: 'Kanit', 'Noto Sans SC', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, #d8ecff 0, transparent 25%),
+        radial-gradient(circle at 88% 86%, #ffe6bf 0, transparent 25%),
+        linear-gradient(180deg, #f7fbff 0%, #f2f4f8 100%);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+      animation: in .5s ease;
+    }
+    .card {
+      border: 2px solid var(--line);
+      background: var(--panel);
+      box-shadow: 8px 8px 0 var(--line);
+      padding: 14px;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    h1, h2 { margin: 0; }
+    h1 { font-size: clamp(22px, 3vw, 30px); }
+    .pill {
+      display: inline-block;
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 4px 10px;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .notice {
+      padding: 12px 14px;
+      border: 2px solid var(--line);
+      background: #eef7ff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .notice.success { background: #eef7ff; }
+    .notice.error { background: #fff1e8; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    input, button, select {
+      width: 100%;
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 9px 10px;
+      font: inherit;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      transition: transform .15s ease;
+    }
+    button.alt { background: var(--accent-2); }
+    button.ghost { background: #fff; color: var(--ink); }
+    button:hover { transform: translateY(-1px); }
+    .json {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f8faff;
+      border: 2px dashed #94a3b8;
+      padding: 10px;
+      max-height: 360px;
+      overflow: auto;
+    }
+    .list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow: auto;
+      margin-top: 10px;
+    }
+    .item {
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 8px;
+    }
+    .item .mini { color: var(--muted); font-size: 12px; }
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .card { box-shadow: 4px 4px 0 var(--line); }
+      .row { flex-direction: column; }
+    }
+    @keyframes in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card head">
+      <h1>患者端</h1>
+      <div>
+        <span class="pill">患者接口联调页</span>
+        <span id="wsState" class="pill">实时: 离线</span>
+        <span id="loginState" class="pill">未登录</span>
+      </div>
+    </section>
+
+    <section id="notice" class="notice" hidden></section>
+
+    <section class="card">
+      <h2>登录</h2>
+      <div class="grid" style="margin-top:10px;">
+        <div>
+          <label>用户名</label>
+          <input id="username" autocomplete="username" placeholder="请输入患者账号" />
+        </div>
+        <div>
+          <label>密码</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="请输入登录密码" />
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="btnLogin">登录并保存令牌</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>挂号（位置校验）</h2>
+        <label style="margin-top:10px;">医生ID</label>
+        <input id="doctorId" value="1" />
+        <label style="margin-top:10px;">就诊日期</label>
+        <input id="visitDate" type="date" />
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label>纬度</label>
+            <input id="latitude" value="31.231" />
+          </div>
+          <div>
+            <label>经度</label>
+            <input id="longitude" value="121.474" />
+          </div>
+        </div>
+        <button style="margin-top:10px;" id="btnCreateAppt">提交挂号</button>
+      </div>
+
+      <div class="card">
+        <h2>队列查看</h2>
+        <div class="row" style="margin-top:10px;">
+          <button class="ghost" id="btnQueue">刷新队列</button>
+          <button class="alt" id="btnQueueAuto">自动刷新: 关</button>
+        </div>
+        <div id="queueView" class="json" style="margin-top:10px;">暂无队列数据</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>我的就诊记录</h2>
+        <button class="ghost" style="margin-top:10px;" id="btnAppointments">刷新记录</button>
+        <div id="appointmentsList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>我的检查单</h2>
+        <button class="ghost" style="margin-top:10px;" id="btnExams">刷新检查单</button>
+        <div id="examsList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>回诊申请</h2>
+        <label style="margin-top:10px;">检查单ID</label>
+        <input id="returnExamOrderId" placeholder="例如 1" />
+        <label style="margin-top:10px;">医生ID</label>
+        <input id="returnDoctorId" value="1" />
+        <button style="margin-top:10px;" id="btnApplyReturn">提交回诊申请</button>
+        <button class="ghost" style="margin-top:10px;" id="btnReturnRecords">查看回诊记录</button>
+        <div id="returnList" class="list"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const state = { token: "", autoTimer: null, ws: null, noticeTimer: null };
+
+    const els = {
+      username: document.getElementById("username"),
+      password: document.getElementById("password"),
+      loginState: document.getElementById("loginState"),
+      doctorId: document.getElementById("doctorId"),
+      visitDate: document.getElementById("visitDate"),
+      latitude: document.getElementById("latitude"),
+      longitude: document.getElementById("longitude"),
+      queueView: document.getElementById("queueView"),
+      appointmentsList: document.getElementById("appointmentsList"),
+      examsList: document.getElementById("examsList"),
+      returnExamOrderId: document.getElementById("returnExamOrderId"),
+      returnDoctorId: document.getElementById("returnDoctorId"),
+      returnList: document.getElementById("returnList"),
+      notice: document.getElementById("notice"),
+      btnQueueAuto: document.getElementById("btnQueueAuto"),
+      wsState: document.getElementById("wsState")
+    };
+
+    function today() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function setOut(title, data) {
+      const message = data && typeof data === 'object' && data.error ? `${title}：${data.error}` : title;
+      const tone = data && typeof data === 'object' && data.error ? 'error' : 'success';
+      showNotice(message, tone);
+    }
+
+    function showNotice(message, tone = 'success') {
+      if (state.noticeTimer) {
+        clearTimeout(state.noticeTimer);
+      }
+      els.notice.textContent = message;
+      els.notice.className = `notice ${tone}`;
+      els.notice.hidden = false;
+      state.noticeTimer = setTimeout(() => {
+        els.notice.hidden = true;
+      }, tone === 'error' ? 4200 : 2400);
+    }
+
+    function visitTypeText(type) {
+      return type === "RETURN" ? "回诊" : "初诊";
+    }
+
+    function queueStatusText(status) {
+      const map = {
+        WAITING: "待诊",
+        CALLED: "已叫号",
+        COMPLETED: "已完成",
+        CANCELLED: "已取消"
+      };
+      return map[status] || status;
+    }
+
+    function examStatusText(status) {
+      return status === "FINISHED" ? "已完成" : status === "CREATED" ? "已开单" : status;
+    }
+
+    function returnStatusText(status) {
+      const map = {
+        PENDING: "待审批",
+        APPROVED: "已通过",
+        REJECTED: "已拒绝"
+      };
+      return map[status] || status;
+    }
+
+    function authHeaders(extra = {}) {
+      if (!state.token) throw new Error("请先登录患者账号");
+      return { Authorization: `Bearer ${state.token}`, ...extra };
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(portalAuth.apiUrl(path), options);
+      let payload;
+      try { payload = await res.json(); } catch { payload = { raw: await res.text() }; }
+      if (!res.ok) {
+        const msg = payload.message || payload.detail || JSON.stringify(payload);
+        throw new Error(`HTTP ${res.status}: ${msg}`);
+      }
+      return payload;
+    }
+
+    function connectQueueSocket() {
+      if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      state.ws = new WebSocket(portalAuth.wsUrl("/ws/queue"));
+
+      state.ws.onopen = () => {
+        els.wsState.textContent = "实时: 在线";
+      };
+
+      state.ws.onclose = () => {
+        els.wsState.textContent = "实时: 离线";
+        setTimeout(() => {
+          if (state.token) connectQueueSocket();
+        }, 1500);
+      };
+
+      state.ws.onmessage = async (event) => {
+        if (!state.token) return;
+        try {
+          const msg = JSON.parse(event.data);
+          if (String(msg.doctorId) !== String(els.doctorId.value)) return;
+          if (msg.visitDate !== els.visitDate.value) return;
+          await loadQueue(true);
+          await refreshAppointments(true);
+        } catch (_) {}
+      };
+    }
+
+    async function loadQueue(silent = false) {
+      const doctorId = Number(els.doctorId.value);
+      const visitDate = els.visitDate.value;
+      const data = await api(`/api/patient/queue?doctorId=${doctorId}&visitDate=${visitDate}`, {
+        headers: authHeaders()
+      });
+      const current = data.currentCalled ? `当前叫号: #${data.currentCalled.id} (${data.currentCalled.patientName})` : "当前叫号: 无";
+      const waiting = (data.waiting || []).map(i => `#${i.id} [${visitTypeText(i.type)}] ${i.patientName} 状态=${queueStatusText(i.status)} 排号=${i.queueNumber}`).join("\n") || "无待诊";
+      els.queueView.textContent = `${current}\n\n待诊队列:\n${waiting}`;
+      if (!silent) setOut("队列已更新");
+    }
+
+    function renderAppointments(items) {
+      els.appointmentsList.innerHTML = "";
+      if (!items.length) {
+        els.appointmentsList.innerHTML = '<div class="item">暂无记录</div>';
+        return;
+      }
+      items.forEach(i => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<div><b>#${i.id}</b> [${visitTypeText(i.type)}] ${queueStatusText(i.status)}</div><div class="mini">医生: ${i.doctorName} | 日期: ${i.visitDate} | 排号: ${i.queueNumber}</div>`;
+        els.appointmentsList.appendChild(div);
+      });
+    }
+
+    function renderExams(items) {
+      els.examsList.innerHTML = "";
+      if (!items.length) {
+        els.examsList.innerHTML = '<div class="item">暂无检查单</div>';
+        return;
+      }
+      items.forEach(i => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div><b>#${i.id}</b> ${i.itemName}</div>
+          <div class="mini">状态: ${examStatusText(i.status)} | 就诊ID: ${i.appointmentId}</div>
+          ${i.status === "CREATED" ? `<div class="row" style="margin-top:8px;"><button data-finish="${i.id}">标记检查完成</button></div>` : ""}
+        `;
+        els.examsList.appendChild(div);
+      });
+    }
+
+    function renderReturns(items) {
+      els.returnList.innerHTML = "";
+      if (!items.length) {
+        els.returnList.innerHTML = '<div class="item">暂无回诊申请</div>';
+        return;
+      }
+      items.forEach(i => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<div><b>#${i.id}</b> ${returnStatusText(i.status)}</div><div class="mini">医生: ${i.doctorName} | 检查单: ${i.examOrderId} ${i.rejectReason ? `| 原因: ${i.rejectReason}` : ""}</div>`;
+        els.returnList.appendChild(div);
+      });
+    }
+
+    async function refreshAppointments(silent = false) {
+      const data = await api('/api/patient/appointments', { headers: authHeaders() });
+      renderAppointments(data);
+      if (!silent) setOut('就诊记录已刷新');
+    }
+
+    async function refreshExams(silent = false) {
+      const data = await api('/api/patient/exams', { headers: authHeaders() });
+      renderExams(data);
+      if (!silent) setOut('检查单已刷新');
+    }
+
+    async function refreshReturnRecords(silent = false) {
+      const data = await api('/api/patient/return-requests', { headers: authHeaders() });
+      renderReturns(data);
+      if (!silent) setOut('回诊记录已刷新');
+    }
+
+    document.getElementById('btnLogin').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: els.username.value.trim(), password: els.password.value })
+        });
+        if (data.role !== 'PATIENT') throw new Error('该账号不是患者角色');
+        state.token = data.token;
+        els.loginState.textContent = `已登录: ${data.displayName}`;
+        connectQueueSocket();
+        setOut('登录成功');
+      } catch (err) {
+        setOut('登录失败', { error: err.message });
+      }
+    });
+
+    document.getElementById('btnCreateAppt').addEventListener('click', async () => {
+      try {
+        const payload = {
+          doctorId: Number(els.doctorId.value),
+          visitDate: els.visitDate.value,
+          type: 'INITIAL',
+          latitude: Number(els.latitude.value),
+          longitude: Number(els.longitude.value)
+        };
+        const data = await api('/api/patient/appointments', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        });
+        setOut('挂号成功');
+        await refreshAppointments(true);
+        await loadQueue(true);
+      } catch (err) {
+        setOut('提交挂号失败', { error: err.message });
+      }
+    });
+
+    document.getElementById('btnQueue').addEventListener('click', async () => {
+      try { await loadQueue(); } catch (err) { setOut('刷新队列失败', { error: err.message }); }
+    });
+
+    document.getElementById('btnQueueAuto').addEventListener('click', async () => {
+      try {
+        if (state.autoTimer) {
+          clearInterval(state.autoTimer);
+          state.autoTimer = null;
+          els.btnQueueAuto.textContent = '自动刷新: 关';
+          setOut('已关闭自动刷新');
+          return;
+        }
+        await loadQueue(true);
+        state.autoTimer = setInterval(async () => {
+          try { await loadQueue(true); } catch (_) {}
+        }, 3000);
+        els.btnQueueAuto.textContent = '自动刷新: 开';
+        setOut('已开启自动刷新');
+      } catch (err) {
+        setOut('切换自动刷新失败', { error: err.message });
+      }
+    });
+
+    document.getElementById('btnAppointments').addEventListener('click', async () => {
+      try { await refreshAppointments(); } catch (err) { setOut('刷新就诊记录失败', { error: err.message }); }
+    });
+
+    document.getElementById('btnExams').addEventListener('click', async () => {
+      try { await refreshExams(); } catch (err) { setOut('刷新检查单失败', { error: err.message }); }
+    });
+
+    els.examsList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-finish]');
+      if (!btn) return;
+      try {
+        const examId = btn.dataset.finish;
+        const data = await api(`/api/patient/exams/${examId}/finish`, {
+          method: 'POST',
+          headers: authHeaders()
+        });
+        els.returnExamOrderId.value = examId;
+        setOut('检查已完成');
+        await refreshExams(true);
+      } catch (err) {
+        setOut('完成检查失败', { error: err.message });
+      }
+    });
+
+    document.getElementById('btnApplyReturn').addEventListener('click', async () => {
+      try {
+        const payload = {
+          examOrderId: Number(els.returnExamOrderId.value),
+          doctorId: Number(els.returnDoctorId.value)
+        };
+        const data = await api('/api/patient/return-requests', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        });
+        setOut('回诊申请已提交');
+        await refreshReturnRecords(true);
+      } catch (err) {
+        setOut('提交回诊申请失败', { error: err.message });
+      }
+    });
+
+    document.getElementById('btnReturnRecords').addEventListener('click', async () => {
+      try { await refreshReturnRecords(); } catch (err) { setOut('查询回诊记录失败', { error: err.message }); }
+    });
+
+    els.visitDate.value = today();
+  </script>
+</body>
+</html>

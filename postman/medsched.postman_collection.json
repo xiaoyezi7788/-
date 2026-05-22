@@ -1,0 +1,551 @@
+﻿{
+  "info": {
+    "_postman_id": "d4e9836a-95b5-4e0a-b3db-325f9d3ed111",
+    "name": "MedSched API",
+    "description": "智能就医调度系统接口联调集合。先执行 Auth 文件夹下的三个登录请求，再按患者/医生/管理端顺序调试。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login - Patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"patient1\",\n  \"password\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('patientToken', json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"doctor1\",\n  \"password\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('doctorToken', json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('adminToken', json.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Patient",
+      "item": [
+        {
+          "name": "Create Appointment (Location Verified)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/appointments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "appointments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{doctorId}},\n  \"visitDate\": \"{{visitDate}}\",\n  \"type\": \"INITIAL\",\n  \"latitude\": 31.231,\n  \"longitude\": 121.474\n}"
+            }
+          }
+        },
+        {
+          "name": "My Appointments",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/appointments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "appointments"]
+            }
+          }
+        },
+        {
+          "name": "Queue Snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/queue?doctorId={{doctorId}}&visitDate={{visitDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "queue"],
+              "query": [
+                { "key": "doctorId", "value": "{{doctorId}}" },
+                { "key": "visitDate", "value": "{{visitDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "My Exam Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/exams",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "exams"]
+            }
+          }
+        },
+        {
+          "name": "Finish Exam Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/exams/{{examOrderId}}/finish",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "exams", "{{examOrderId}}", "finish"]
+            }
+          }
+        },
+        {
+          "name": "Apply Return Visit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/return-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "return-requests"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examOrderId\": {{examOrderId}},\n  \"doctorId\": {{doctorId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "My Return Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/return-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "patient", "return-requests"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor",
+      "item": [
+        {
+          "name": "Queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/queue?visitDate={{visitDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "queue"],
+              "query": [
+                { "key": "visitDate", "value": "{{visitDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Call Next",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/queue/call-next?visitDate={{visitDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "queue", "call-next"],
+              "query": [
+                { "key": "visitDate", "value": "{{visitDate}}" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var json = pm.response.json();",
+                  "  pm.environment.set('calledAppointmentId', json.id);",
+                  "}",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete Called Appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/appointments/{{calledAppointmentId}}/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "appointments", "{{calledAppointmentId}}", "complete"]
+            }
+          }
+        },
+        {
+          "name": "Create Exam Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/appointments/{{calledAppointmentId}}/exam-orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "appointments", "{{calledAppointmentId}}", "exam-orders"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"胸部CT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var json = pm.response.json();",
+                  "  pm.environment.set('examOrderId', json.id);",
+                  "}",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending Return Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/return-requests/pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "return-requests", "pending"]
+            }
+          }
+        },
+        {
+          "name": "Approve Return Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/return-requests/{{returnRequestId}}/approve?visitDate={{visitDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "return-requests", "{{returnRequestId}}", "approve"],
+              "query": [
+                { "key": "visitDate", "value": "{{visitDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reject Return Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/return-requests/{{returnRequestId}}/reject",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctor", "return-requests", "{{returnRequestId}}", "reject"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectReason\": \"检查结果暂不支持回诊\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/departments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "departments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"神经内科\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/departments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "departments"]
+            }
+          }
+        },
+        {
+          "name": "Create Doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/doctors",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "doctors"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"王医生\",\n  \"departmentId\": {{departmentId}},\n  \"username\": \"doctor2\",\n  \"password\": \"123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Doctors",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/doctors",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "doctors"]
+            }
+          }
+        },
+        {
+          "name": "Queue Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/queue?date={{visitDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "stats", "queue"],
+              "query": [
+                { "key": "date", "value": "{{visitDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Queue Stats Range",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/queue-range?from={{fromDate}}&to={{toDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "stats", "queue-range"],
+              "query": [
+                { "key": "from", "value": "{{fromDate}}" },
+                { "key": "to", "value": "{{toDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Scheduling Policy",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/scheduling-policy",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "scheduling-policy"]
+            }
+          }
+        },
+        {
+          "name": "Update Scheduling Policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/scheduling-policy",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "scheduling-policy"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"initialWeight\": {{initialWeight}},\n  \"returnWeight\": {{returnWeight}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Compare Policy (Fixed vs Dynamic)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/scheduling-policy/compare?initialCount={{compareInitialCount}}&returnCount={{compareReturnCount}}&steps={{compareSteps}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "scheduling-policy", "compare"],
+              "query": [
+                { "key": "initialCount", "value": "{{compareInitialCount}}" },
+                { "key": "returnCount", "value": "{{compareReturnCount}}" },
+                { "key": "steps", "value": "{{compareSteps}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "doctorId", "value": "1" },
+    { "key": "departmentId", "value": "1" },
+    { "key": "visitDate", "value": "2026-02-26" },
+    { "key": "fromDate", "value": "2026-03-01" },
+    { "key": "toDate", "value": "2026-03-07" },
+    { "key": "initialWeight", "value": "2" },
+    { "key": "returnWeight", "value": "1" },
+    { "key": "compareInitialCount", "value": "12" },
+    { "key": "compareReturnCount", "value": "6" },
+    { "key": "compareSteps", "value": "12" },
+    { "key": "calledAppointmentId", "value": "1" },
+    { "key": "examOrderId", "value": "1" },
+    { "key": "returnRequestId", "value": "1" }
+  ]
+}

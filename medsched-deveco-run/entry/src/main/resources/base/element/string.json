@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "MedSched患者端"
+    },
+    {
+      "name": "module_desc",
+      "value": "智能就医调度 ArkUI 患者端模块"
+    },
+    {
+      "name": "entry_desc",
+      "value": "患者端入口 Ability"
+    },
+    {
+      "name": "location_reason",
+      "value": "用于挂号位置校验"
+    }
+  ]
+}
